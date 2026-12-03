@@ -33,14 +33,14 @@ fi
 
 # ---------- 安装快捷键 box ----------
 # 首次运行时把自己复制到 /usr/local/bin/box，以后直接输入 sudo box 即可打开
-# 通过 curl 管道运行时 $0 不是真实文件，改从 GitHub 拉取一份安装
+# 通过 curl 管道运行时 $0 是 /dev/fd/*，改从 GitHub 拉取一份安装
 TOOLBOX_URL="https://raw.githubusercontent.com/canmy777/vps-toolbox/main/toolbox.sh"
 install_shortcut() {
     local src dst tmp
-    src=$(readlink -f "$0" 2>/dev/null)
     dst="/usr/local/bin/box"
-    case "$src" in
-        /dev/fd/*|/proc/self/fd/*|"")
+    # 管道运行：$0 是 /dev/fd/*，readlink 后会变成 pipe:[...]，所以直接判 $0
+    case "$0" in
+        /dev/fd/*)
             tmp=$(mktemp) || return 0
             if curl -fsSL "$TOOLBOX_URL" -o "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
                 if cp "$tmp" "$dst" 2>/dev/null && chmod +x "$dst" 2>/dev/null; then
@@ -53,6 +53,7 @@ install_shortcut() {
             return 0
             ;;
     esac
+    src=$(readlink -f "$0" 2>/dev/null)
     [ -f "$src" ] || return 0
     if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
         return 0
