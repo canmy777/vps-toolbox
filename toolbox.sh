@@ -1,0 +1,87 @@
+#!/bin/bash
+# VPS 一键工具箱
+# 把常用一键脚本整合到一个总菜单
+#
+# 用法：
+#   sudo bash toolbox.sh
+#
+# 菜单：
+#   1 kejilion 面板
+#   2 eooce SSH工具箱
+#   3 SOCKS5 一键搭建
+#   4 FRP 一键安装
+#   0 退出
+#
+# 说明：每个选项先下载对应脚本到临时文件，校验非空后再执行，
+# 执行完删除临时文件并返回主菜单。下载失败不会悄悄跳过。
+
+# ---------- 颜色 ----------
+GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
+info()  { echo -e "${GREEN}[i]${NC} $*" >&2; }
+warn()  { echo -e "${YELLOW}[!]${NC} $*" >&2; }
+error() { echo -e "${RED}[x]${NC} $*" >&2; exit 1; }
+
+# ---------- 必须是 root ----------
+if [ "$(id -u)" -ne 0 ]; then
+    error "请用 root 或 sudo 运行：sudo bash $0"
+fi
+
+# ---------- 必须有 curl ----------
+if ! command -v curl >/dev/null 2>&1; then
+    error "缺少 curl，请先安装：apt install -y curl"
+fi
+
+# ---------- 下载并运行远程脚本 ----------
+run_remote() {
+    local name="$1" url="$2" tmp
+    echo
+    info "正在启动：$name"
+    info "来源：$url"
+    tmp=$(mktemp) || { warn "无法创建临时文件"; return 0; }
+    if ! curl -fsSL "$url" -o "$tmp"; then
+        warn "下载失败：$url（请检查网络或链接）"
+        rm -f "$tmp"
+        echo
+        read -rp "按回车返回主菜单..." _ || true
+        return 0
+    fi
+    if [ ! -s "$tmp" ]; then
+        warn "下载的文件为空：$url"
+        rm -f "$tmp"
+        echo
+        read -rp "按回车返回主菜单..." _ || true
+        return 0
+    fi
+    echo
+    bash "$tmp" || warn "$name 执行结束（返回码非 0，可能是脚本本身退出或失败）"
+    rm -f "$tmp"
+    echo
+    read -rp "按回车返回主菜单..." _ || true
+}
+
+# ---------- 主菜单 ----------
+main_menu() {
+    while true; do
+        echo
+        echo "=============================================="
+        echo "  VPS 一键工具箱"
+        echo "=============================================="
+        echo "  1. kejilion 面板"
+        echo "  2. eooce SSH工具箱"
+        echo "  3. SOCKS5 一键搭建"
+        echo "  4. FRP 一键安装"
+        echo "  0. 退出"
+        echo "=============================================="
+        read -rp "请输入选项 [0-4]: " choice
+        case "$choice" in
+            1) run_remote "kejilion 面板" "https://kejilion.sh" ;;
+            2) run_remote "eooce SSH工具箱" "https://ssh_tool.eooce.com" ;;
+            3) run_remote "SOCKS5 一键搭建" "https://raw.githubusercontent.com/canmy777/socks5-install/main/socks5.sh" ;;
+            4) run_remote "FRP 一键安装" "https://raw.githubusercontent.com/canmy777/frp-openwrt-one-click/master/bootstrap.sh" ;;
+            0) echo "退出"; exit 0 ;;
+            *) echo "无效选项，请重新输入" ;;
+        esac
+    done
+}
+
+main_menu
