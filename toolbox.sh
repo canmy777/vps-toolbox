@@ -33,13 +33,25 @@ fi
 
 # ---------- 安装快捷键 box ----------
 # 首次运行时把自己复制到 /usr/local/bin/box，以后直接输入 sudo box 即可打开
+# 通过 curl 管道运行时 $0 不是真实文件，改从 GitHub 拉取一份安装
+TOOLBOX_URL="https://raw.githubusercontent.com/canmy777/vps-toolbox/main/toolbox.sh"
 install_shortcut() {
-    local src dst
+    local src dst tmp
     src=$(readlink -f "$0" 2>/dev/null)
     dst="/usr/local/bin/box"
-    # 通过管道/进程替换运行时 $0 不是真实文件，跳过
     case "$src" in
-        /dev/fd/*|/proc/self/fd/*|"") return 0 ;;
+        /dev/fd/*|/proc/self/fd/*|"")
+            tmp=$(mktemp) || return 0
+            if curl -fsSL "$TOOLBOX_URL" -o "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+                if cp "$tmp" "$dst" 2>/dev/null && chmod +x "$dst" 2>/dev/null; then
+                    info "已安装快捷键：以后直接输入 sudo box 即可打开工具箱"
+                fi
+            else
+                warn "快捷键安装失败（无法从 $TOOLBOX_URL 下载）"
+            fi
+            rm -f "$tmp"
+            return 0
+            ;;
     esac
     [ -f "$src" ] || return 0
     if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
