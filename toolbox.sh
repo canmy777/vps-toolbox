@@ -4,6 +4,7 @@
 #
 # 用法：
 #   sudo bash toolbox.sh
+#   或安装后直接输入：box（不是 root 时自动 sudo 提权）
 #
 # 菜单：
 #   1 kejilion 面板
@@ -21,20 +22,41 @@ info()  { echo -e "${GREEN}[i]${NC} $*" >&2; }
 warn()  { echo -e "${YELLOW}[!]${NC} $*" >&2; }
 error() { echo -e "${RED}[x]${NC} $*" >&2; exit 1; }
 
-# ---------- 必须是 root ----------
-if [ "$(id -u)" -ne 0 ]; then
-    error "请用 root 或 sudo 运行：sudo bash $0"
-fi
+# ---------- 工具箱自身地址 ----------
+TOOLBOX_URL="https://raw.githubusercontent.com/canmy777/vps-toolbox/main/toolbox.sh"
 
 # ---------- 必须有 curl ----------
 if ! command -v curl >/dev/null 2>&1; then
     error "缺少 curl，请先安装：apt install -y curl"
 fi
 
+# ---------- 需要 root：不是 root 时自动用 sudo 重新执行 ----------
+# 输入 box 实际就是运行 sudo box，不用再手动加 sudo
+if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        case "$0" in
+            /dev/fd/*|bash)
+                # 管道/标准输入运行：$0 不是真实文件，先下载到临时文件再用 sudo 执行
+                tmp=$(mktemp) || error "无法创建临时文件"
+                if curl -fsSL "$TOOLBOX_URL" -o "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+                    exec sudo bash "$tmp" "$@"
+                else
+                    rm -f "$tmp"
+                    error "下载失败，请检查网络或用 root 运行"
+                fi
+                ;;
+            *)
+                exec sudo bash "$(readlink -f "$0")" "$@"
+                ;;
+        esac
+    else
+        error "请用 root 运行，或先安装 sudo"
+    fi
+fi
+
 # ---------- 安装快捷键 box ----------
-# 首次运行时把自己复制到 /usr/local/bin/box，以后直接输入 sudo box 即可打开
+# 首次运行时把自己复制到 /usr/local/bin/box，以后直接输入 box 即可打开
 # 通过 curl 管道运行时 $0 是 /dev/fd/*，改从 GitHub 拉取一份安装
-TOOLBOX_URL="https://raw.githubusercontent.com/canmy777/vps-toolbox/main/toolbox.sh"
 install_shortcut() {
     local src dst tmp
     dst="/usr/local/bin/box"
@@ -44,7 +66,7 @@ install_shortcut() {
             tmp=$(mktemp) || return 0
             if curl -fsSL "$TOOLBOX_URL" -o "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
                 if cp "$tmp" "$dst" 2>/dev/null && chmod +x "$dst" 2>/dev/null; then
-                    info "已安装快捷键：以后直接输入 sudo box 即可打开工具箱"
+                    info "已安装快捷键：以后直接输入 box 即可打开工具箱"
                 fi
             else
                 warn "快捷键安装失败（无法从 $TOOLBOX_URL 下载）"
@@ -59,7 +81,7 @@ install_shortcut() {
         return 0
     fi
     if cp "$src" "$dst" 2>/dev/null && chmod +x "$dst" 2>/dev/null; then
-        info "已安装快捷键：以后直接输入 sudo box 即可打开工具箱"
+        info "已安装快捷键：以后直接输入 box 即可打开工具箱"
     fi
 }
 
@@ -104,7 +126,7 @@ main_menu() {
         echo "  4. FRP 一键安装"
         echo "  0. 退出"
         echo "----------------------------------------------"
-        echo "  快捷键：sudo box"
+        echo "  快捷键：box"
         echo "=============================================="
         read -rp "请输入选项 [0-4]: " choice
         case "$choice" in
