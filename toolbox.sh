@@ -103,6 +103,8 @@ main_menu() {
         echo "  3. SOCKS5 一键搭建"
         echo "  4. FRP 一键安装"
         echo "  0. 退出"
+        echo "----------------------------------------------"
+        echo "  快捷键：sudo box"
         echo "=============================================="
         read -rp "请输入选项 [0-4]: " choice
         case "$choice" in
