@@ -31,6 +31,25 @@ if ! command -v curl >/dev/null 2>&1; then
     error "缺少 curl，请先安装：apt install -y curl"
 fi
 
+# ---------- 安装快捷键 box ----------
+# 首次运行时把自己复制到 /usr/local/bin/box，以后直接输入 sudo box 即可打开
+install_shortcut() {
+    local src dst
+    src=$(readlink -f "$0" 2>/dev/null)
+    dst="/usr/local/bin/box"
+    # 通过管道/进程替换运行时 $0 不是真实文件，跳过
+    case "$src" in
+        /dev/fd/*|/proc/self/fd/*|"") return 0 ;;
+    esac
+    [ -f "$src" ] || return 0
+    if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+        return 0
+    fi
+    if cp "$src" "$dst" 2>/dev/null && chmod +x "$dst" 2>/dev/null; then
+        info "已安装快捷键：以后直接输入 sudo box 即可打开工具箱"
+    fi
+}
+
 # ---------- 下载并运行远程脚本 ----------
 run_remote() {
     local name="$1" url="$2" tmp
@@ -84,4 +103,5 @@ main_menu() {
     done
 }
 
+install_shortcut
 main_menu
