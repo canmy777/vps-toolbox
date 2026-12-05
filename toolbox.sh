@@ -11,6 +11,7 @@
 #   2 eooce SSH工具箱
 #   3 SOCKS5 一键搭建
 #   4 FRP 一键安装
+#   9 更新脚本
 #   0 退出
 #
 # 说明：每个选项先下载对应脚本到临时文件，校验非空后再执行，
@@ -113,6 +114,76 @@ run_remote() {
     read -rp "按回车返回主菜单..." _ || true
 }
 
+# ---------- 更新工具箱自身 ----------
+# 从 GitHub 拉取最新版，覆盖本地脚本文件和 /usr/local/bin/box
+# 更新完用新版替换当前进程，菜单立即生效
+update_toolbox() {
+    local tmp self dst
+    dst="/usr/local/bin/box"
+    echo
+    info "正在检查更新：$TOOLBOX_URL"
+    tmp=$(mktemp) || { warn "无法创建临时文件"; return 0; }
+    if ! curl -fsSL "$TOOLBOX_URL" -o "$tmp"; then
+        warn "下载失败，请检查网络"
+        rm -f "$tmp"
+        echo
+        read -rp "按回车返回主菜单..." _ || true
+        return 0
+    fi
+    if [ ! -s "$tmp" ]; then
+        warn "下载的文件为空"
+        rm -f "$tmp"
+        echo
+        read -rp "按回车返回主菜单..." _ || true
+        return 0
+    fi
+    # 简单校验：确实是工具箱脚本，防止拉到错误页面
+    if ! grep -q "VPS 一键工具箱" "$tmp"; then
+        warn "下载的内容不是工具箱脚本，已取消更新"
+        rm -f "$tmp"
+        echo
+        read -rp "按回车返回主菜单..." _ || true
+        return 0
+    fi
+    # 本地脚本文件（非管道运行时 $0 是真实文件）
+    self=""
+    case "$0" in
+        /dev/fd/*) ;;
+        *) self=$(readlink -f "$0" 2>/dev/null) ;;
+    esac
+    # 已是最新则不覆盖
+    if [ -n "$self" ] && [ -f "$self" ] && cmp -s "$tmp" "$self" \
+        && [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
+        info "已是最新版本，无需更新"
+        rm -f "$tmp"
+        echo
+        read -rp "按回车返回主菜单..." _ || true
+        return 0
+    fi
+    if [ -n "$self" ] && [ -f "$self" ]; then
+        if cp "$tmp" "$self" 2>/dev/null && chmod +x "$self" 2>/dev/null; then
+            info "已更新本地脚本：$self"
+        else
+            warn "更新本地脚本失败：$self"
+        fi
+    fi
+    if cp "$tmp" "$dst" 2>/dev/null && chmod +x "$dst" 2>/dev/null; then
+        info "已更新快捷键：$dst"
+    else
+        warn "更新快捷键失败：$dst"
+    fi
+    rm -f "$tmp"
+    echo
+    info "更新完成，正在重新加载最新版..."
+    if [ -n "$self" ] && [ -f "$self" ]; then
+        exec bash "$self"
+    elif [ -f "$dst" ]; then
+        exec bash "$dst"
+    else
+        exit 0
+    fi
+}
+
 # ---------- 主菜单 ----------
 main_menu() {
     while true; do
@@ -124,16 +195,18 @@ main_menu() {
         echo "  2. eooce SSH工具箱"
         echo "  3. SOCKS5 一键搭建"
         echo "  4. FRP 一键安装"
+        echo "  9. 更新脚本"
         echo "  0. 退出"
         echo "----------------------------------------------"
         echo "  快捷键：box"
         echo "=============================================="
-        read -rp "请输入选项 [0-4]: " choice
+        read -rp "请输入选项 [0-4,9]: " choice
         case "$choice" in
             1) run_remote "kejilion 面板" "https://kejilion.sh" ;;
             2) run_remote "eooce SSH工具箱" "https://ssh_tool.eooce.com" ;;
             3) run_remote "SOCKS5 一键搭建" "https://raw.githubusercontent.com/canmy777/socks5-install/main/socks5.sh" ;;
             4) run_remote "FRP 一键安装" "https://raw.githubusercontent.com/canmy777/frp-openwrt-one-click/master/bootstrap.sh" ;;
+            9) update_toolbox ;;
             0) echo "退出"; exit 0 ;;
             *) echo "无效选项，请重新输入" ;;
         esac
