@@ -13,6 +13,7 @@
 #   4 FRP 一键安装
 #   5 dun 盾 @byJoey
 #   6 BBR 管理脚本 @byJoey
+#   7 3x-ui 面板
 #   9 更新脚本
 #   0 退出
 #
@@ -199,13 +200,14 @@ main_menu() {
         echo "  4. FRP 一键安装"
         echo "  5. dun 盾 @byJoey"
         echo "  6. BBR 管理脚本 @byJoey"
+        echo "  7. 3x-ui 面板"
         echo "----------------------------------------------"
         echo "  9. 更新脚本"
         echo "  0. 退出"
         echo "----------------------------------------------"
         echo "  快捷键：box"
         echo "=============================================="
-        read -rp "请输入选项 [0-6,9]: " choice
+        read -rp "请输入选项 [0-7,9]: " choice
         case "$choice" in
             1) run_remote "kejilion 面板" "https://kejilion.sh" ;;
             2) run_remote "eooce SSH工具箱" "https://ssh_tool.eooce.com" ;;
@@ -213,6 +215,7 @@ main_menu() {
             4) run_remote "FRP 一键安装" "https://raw.githubusercontent.com/canmy777/frp-openwrt-one-click/master/bootstrap.sh" ;;
             5) run_remote "dun 盾 @byJoey" "https://github.com/byJoey/dun/releases/latest/download/install.sh" ;;
             6) run_remote "BBR 管理脚本 @byJoey" "https://raw.githubusercontent.com/byJoey/Actions-bbr-v3/refs/heads/main/install.sh" ;;
+            7) run_remote "3x-ui 面板" "https://github.com/mhsanaei/3x-ui/raw/master/install.sh" ;;
             9) update_toolbox ;;
             0) echo "退出"; exit 0 ;;
             *) echo "无效选项，请重新输入" ;;
